@@ -178,6 +178,7 @@ function fakeDatabase(state = initial()) {
   let record = { revision: 0, state: structuredClone(state) };
   let conflicts = 0;
   let writes = 0;
+  const auditContexts = [];
   const client = {
     from(table) {
       if (table === "profiles") return { select: () => ({ order: () => ({
@@ -186,19 +187,32 @@ function fakeDatabase(state = initial()) {
       assert.equal(table, "application_state");
       return { select: () => ({ eq: () => ({ single: async () => ({ data: structuredClone(record), error: null }) }) }) };
     },
-    async rpc(name, { p_revision, p_state }) {
-      assert.equal(name, "skillbarter_commit_state");
+    async rpc(name, { p_revision, p_state, ...context }) {
+      assert.equal(name, "skillbarter_commit_monitored_state");
       if (p_revision !== record.revision) {
         conflicts++;
         return { data: false, error: null };
       }
       record = { revision: record.revision + 1, state: structuredClone(p_state) };
+      auditContexts.push(context);
       writes++;
       return { data: true, error: null };
     },
   };
-  return { client, state: () => record.state, conflicts: () => conflicts, writes: () => writes };
+  return { client, state: () => record.state, conflicts: () => conflicts, writes: () => writes, auditContexts: () => auditContexts };
 }
+
+test("audit identity is supplied by the verified actor and excludes untrusted command values", async () => {
+  const database = fakeDatabase();
+  await updateState(alice, { action: "wallet.transfer", id: "tracked-transfer", values: {
+    to: bob.email, minutes: 15, actorId: admin.id, actorEmail: admin.email,
+    password: "never-log-this", audit: { actor: admin },
+  } }, database.client);
+  assert.deepEqual(database.auditContexts(), [{
+    p_actor_id: alice.id, p_actor_email: alice.email,
+    p_action: "wallet.transfer", p_operation_id: "tracked-transfer",
+  }]);
+});
 
 test("concurrent server transfers recheck the latest balance instead of overspending or losing a write", async () => {
   const database = fakeDatabase();

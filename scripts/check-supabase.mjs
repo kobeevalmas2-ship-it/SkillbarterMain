@@ -16,6 +16,17 @@ const reportTables = [
   ["service_requests", "id"],
   ["complaints", "id"],
   ["service_offers", "id"],
+  ["favorites", "user_email,offer_id,first_observed_at"],
+  ["wallet_accounts", "email,user_id,created_at"],
+  ["wallet_reservations", "request_id,customer_email,minutes,status"],
+  ["request_status_history", "request_id,event_index,status,previous_status,actor_email,created_at"],
+  ["request_messages", "id"],
+  ["notifications", "id"],
+  ["availability_calendars", "owner_email,time_zone"],
+  ["availability_windows", "owner_email,id,start_at,end_at"],
+  ["support_messages", "id"],
+  ["admin_actions", "id"],
+  ["operation_log", "entity_table,entity_id,operation,actor_email,action,created_at,before_data,after_data,state_revision"],
 ];
 
 function fail(message) {
@@ -49,8 +60,10 @@ async function check() {
     }).then((response) => ({ error: response.ok ? null : { status: response.status } }))],
     ["таблица profiles", () => admin.from("profiles").select("id").limit(1)],
     ["таблица application_state", () => admin.from("application_state").select("id,revision").eq("id", 1).single()],
-    ...(checkReports ? reportTables.map(([table, column]) => [
-      `таблица ${table}`, () => admin.from(table).select(column, { head: true, count: "exact" }),
+    // A zero-row GET checks both the relation and its columns while retaining
+    // PostgREST's error body; HEAD responses can conceal schema lookup errors.
+    ...(checkReports ? reportTables.map(([table, columns]) => [
+      `таблица ${table}`, () => admin.from(table).select(columns).limit(0),
     ]) : []),
   ];
   const results = await Promise.all(checks.map(([, run]) => run()));

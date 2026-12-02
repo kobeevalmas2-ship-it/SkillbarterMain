@@ -58,8 +58,10 @@ export async function PATCH(request) {
     const changes = await readJson(request);
     const next = updateAccountProfile(actor, changes);
     const profile = { city: next.city, about: next.about, skills: next.skills, avatar: next.avatar };
-    const { error } = await getSupabaseAdmin().from("profiles").update({ name: next.name, profile }).eq("id", actor.id);
-    if (error) throw new ApiError("Не удалось сохранить профиль в Supabase. Попробуйте ещё раз.", 503);
+    const { data, error } = await getSupabaseAdmin().rpc("skillbarter_update_profile", {
+      p_actor_id: actor.id, p_actor_email: actor.email, p_name: next.name, p_profile: profile,
+    });
+    if (error || data !== true) throw new ApiError("Не удалось сохранить профиль в Supabase. Попробуйте ещё раз.", 503);
     return Response.json({ user: { ...actor, ...profile, name: next.name } }, { headers: PRIVATE_HEADERS });
   } catch (error) { return jsonError(error); }
 }
