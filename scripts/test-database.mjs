@@ -97,7 +97,7 @@ try {
   assert.equal(Number((await serviceCall('select count(*) as count from reports."Избранное"')).count), 1);
   assert.equal((await serviceCall('select "Почта участника" as email, "ID услуги" as offer_id from reports."Избранное"')).email, alice.email);
   assert.equal((await serviceCall('select "Заказчик" as customer, "Статус" as status from reports."Заявки"')).status, "Согласована");
-  assert.equal(Number((await one("select count(*) as count from pg_catalog.pg_views where schemaname='reports'")).count), 18);
+  assert.equal(Number((await one("select count(*) as count from pg_catalog.pg_views where schemaname='reports'")).count), 19);
   checked("all Russian reporting names and column headers select the original data with server permissions");
   assert.equal((await one("select user_id from public.wallet_accounts where email=$1", [alice.email])).user_id, alice.id);
   assert.equal((await one("select reserved_minutes from public.wallet_balances where email=$1", [alice.email])).reserved_minutes, 60);
@@ -183,6 +183,24 @@ try {
   assert.equal(await count("wallet_transactions", "id='request:request-alice'"), 1);
   assert.equal((await one("select total_minutes,reserved_minutes from public.wallet_balances where email=$1", [alice.email])).total_minutes, 55);
   checked("completed service charges once and releases the detailed reservation");
+
+  await action(alice, "member-review.add", { requestId: "request-alice", rating: 5,
+    text: "Занятие прошло отлично, исполнитель всё понятно объяснил." }, "member-review-alice");
+  assert.equal(await count("member_reviews"), 1);
+  const savedMemberReview = await one("select author_id,target_id,rating from public.member_reviews where id='member-review-alice'");
+  assert.equal(savedMemberReview.author_id, alice.id);
+  assert.equal(savedMemberReview.target_id, bob.id);
+  assert.equal(savedMemberReview.rating, 5);
+  assert.equal(Number((await serviceCall('select count(*) as count from reports."Отзывы участников"')).count), 1);
+  const memberReviewLog = await one("select actor_id,action from public.operation_log where entity_table='member_reviews' order by id desc limit 1");
+  assert.equal(memberReviewLog.actor_id, alice.id);
+  assert.equal(memberReviewLog.action, "member-review.add");
+  const beforeMemberReplay = await count("operation_log");
+  await action(alice, "member-review.add", { requestId: "request-alice", rating: 5,
+    text: "Занятие прошло отлично, исполнитель всё понятно объяснил." }, "member-review-alice");
+  assert.equal(await count("member_reviews"), 1);
+  assert.equal(await count("operation_log"), beforeMemberReplay);
+  checked("member reviews persist atomically, have a Russian report and attributed audit, and stay unique on retries");
 
   await action(bob, "availability.remove", {}, "shared-window");
   assert.equal(await count("availability_windows", "owner_email=$1", [bob.email]), 0);

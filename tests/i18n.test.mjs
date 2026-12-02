@@ -20,11 +20,12 @@ import availabilityCore from "../lib/translations-availability-core.mjs";
 import availabilityEditor from "../lib/translations-availability-editor.mjs";
 import availabilityPicker from "../lib/translations-availability-picker.mjs";
 import authConfirmation from "../lib/translations-auth-confirmation.mjs";
+import memberProfile from "../lib/translations-member-profile.mjs";
 import { REQUEST_STATUS_LABELS } from "../lib/requests.mjs";
 import { SUPPORT_STATUS_LABELS } from "../lib/support.mjs";
 import { emptyCatalog, readCatalog, saveOffer, CATALOG_KEY } from "../lib/catalog.mjs";
 
-const dictionaries = { common, catalog, account, homeUx, searchUx, profileUx, offerEditor, appearance, workflowUi, workflowCore, supportUi, adminUi, supportCore, calendarUi, availabilityCore, availabilityEditor, availabilityPicker, authConfirmation };
+const dictionaries = { common, catalog, account, homeUx, searchUx, profileUx, offerEditor, appearance, workflowUi, workflowCore, supportUi, adminUi, supportCore, calendarUi, availabilityCore, availabilityEditor, availabilityPicker, authConfirmation, memberProfile };
 const entries = Object.assign({}, ...Object.values(dictionaries));
 const placeholders = (message) => [...new Set([...message.matchAll(/\{(\w+)\}/g)].map((match) => match[1]))].sort();
 
@@ -80,6 +81,7 @@ test("the updated user journeys declare translations for their static interface 
   for (const file of [
     "app/page.jsx", "app/find/FindClient.jsx", "components/OfferCard.jsx",
     "components/NewOfferModal.jsx", "app/login/page.jsx", "app/profile/page.jsx",
+    "components/MemberProfile.jsx", "app/profile/edit/page.jsx", "app/profile/[id]/page.jsx",
     "app/day/page.jsx", "app/notifications/page.jsx", "app/requests/page.jsx", "app/requests/[id]/page.jsx",
     "app/admin/page.jsx", "app/support/page.jsx", "app/support/[id]/page.jsx", "components/SupportPanel.jsx", "components/SupportContext.jsx",
     "components/ThemeSwitcher.jsx", "components/LoadingState.jsx", "components/Header.jsx",
@@ -102,6 +104,15 @@ test("support states and administrator errors have translations in all interface
   });
   for (const message of [...Object.values(SUPPORT_STATUS_LABELS), ...errors]) {
     assert.ok(Object.hasOwn(entries, message), `missing support translation for ${message}`);
+    for (const language of ["kk", "en"]) assert.equal(translate(language, message), entries[message][language]);
+  }
+});
+
+test("member profile statistics, titles and validation errors are translated", () => {
+  const source = readFileSync(new URL("../lib/server/public-profiles.mjs", import.meta.url), "utf8");
+  const errors = [...source.matchAll(/new ApiError\(("(?:[^"\\]|\\.)*")/g)].map((match) => JSON.parse(match[1]));
+  for (const message of [...errors, "Услуги", "Отзывы", "История обменов", "Рейтинг", "Завершённых обменов", "Партнёров по обмену", "Отзывов об участнике", "Профиль участника — SkillBarter", "Редактирование профиля — SkillBarter", "Возвращено: {minutes} мин"]) {
+    assert.ok(Object.hasOwn(entries, message), `missing member profile translation for ${message}`);
     for (const language of ["kk", "en"]) assert.equal(translate(language, message), entries[message][language]);
   }
 });

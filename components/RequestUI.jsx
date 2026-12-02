@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { useLanguage } from "./LanguageContext";
 import { useRequests } from "./RequestsContext";
 import LoadingState from "./LoadingState";
+import MemberLink from "./MemberLink";
 import { REQUEST_STATUS_LABELS, allowedRequestActions } from "@/lib/requests.mjs";
 
 const STATUS_COLORS = {
@@ -100,7 +101,7 @@ export function RequestCard({ request, email, showActions = false }) {
       <RequestStatus status={request.status} />
     </div>
     <h2 className="font-head font-extrabold text-2xl break-words mt-3"><Link href={`/requests/${request.id}`} className="underline-offset-4 hover:underline">{request.title}</Link></h2>
-    <p className="text-sm text-ink/70 break-words mt-2">{t(incoming ? "Участник: {name}" : "Исполнитель: {name}", { name: counterpart.name })}</p>
+    <p className="text-sm text-ink/70 break-words mt-2">{t(incoming ? "Заказчик" : "Исполнитель")}: <MemberLink person={counterpart} className="font-semibold" /></p>
     <dl className="grid sm:grid-cols-2 gap-3 mt-5 text-sm">
       <div><dt className="lbl text-ink/60">{t("Дата и время")}</dt><dd className="font-semibold mt-1"><time dateTime={request.scheduledAt}>{requestDate(request.scheduledAt, locale)}</time></dd></div>
       <div><dt className="lbl text-ink/60">{t("Длительность и стоимость")}</dt><dd className="font-mono font-bold mt-1">{request.minutes} {t("мин")}</dd></div>

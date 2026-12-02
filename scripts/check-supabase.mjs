@@ -11,6 +11,7 @@ const checkReports = process.argv.includes("--reports");
 
 const reportTables = [
   ["reviews", "id"],
+  ["member_reviews", "id,request_id,author_id,target_id,rating,created_at"],
   ["wallet_transactions", "id"],
   ["wallet_balances", "email"],
   ["service_requests", "id"],

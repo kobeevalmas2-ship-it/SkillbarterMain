@@ -41,7 +41,7 @@ begin
   foreach relation_name in array array[
     'favorites', 'wallet_accounts', 'wallet_reservations', 'request_status_history',
     'request_messages', 'notifications', 'availability_calendars',
-    'availability_windows', 'support_messages', 'admin_actions', 'operation_log'
+    'availability_windows', 'support_messages', 'admin_actions', 'operation_log', 'member_reviews'
   ] loop
     relation_oid := ('public.' || relation_name)::regclass;
     if not (select relrowsecurity from pg_catalog.pg_class where oid = relation_oid) then

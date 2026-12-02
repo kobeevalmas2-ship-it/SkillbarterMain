@@ -10,9 +10,10 @@ import RequestComposer from "@/components/RequestComposer";
 import LoadingState from "@/components/LoadingState";
 import { useLanguage } from "@/components/LanguageContext";
 import { catalogReturnHref } from "@/lib/search-filters.mjs";
+import MemberLink from "@/components/MemberLink";
 
 export default function OfferDetails({ id }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const { user, ready: authReady } = useAuth();
   const { all, ready, error, refresh, openModal } = useOffers();
   const searchParams = useSearchParams();
@@ -25,7 +26,9 @@ export default function OfferDetails({ id }) {
     <p className="mt-4 text-ink/65">{t("Проверьте ссылку или выберите другую услугу в каталоге.")}</p>
     <Link href={returnTo || "/find"} className="btn bg-y inline-block mt-6">{t("Перейти в каталог ↗")}</Link>
   </section>;
-  const own = user?.email === offer.email;
+  const own = Boolean(user && ((offer.ownerId && user.id === offer.ownerId) || (offer.email && user.email === offer.email)));
+  const rating = Number.isFinite(offer.ownerRating) && offer.ownerReviewCount > 0
+    ? new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(offer.ownerRating) : null;
 
   return <div className="max-w-6xl mx-auto px-4 py-8 md:py-12">
     <Link href={returnTo || (own ? "/services" : "/find")} className="text-sm font-semibold underline underline-offset-4">← {t(returnTo ? "Вернуться к результатам" : own ? "Мои услуги" : "Все услуги")}</Link>
@@ -52,7 +55,7 @@ export default function OfferDetails({ id }) {
         <section className="bg-lb text-k border-2 border-ink p-5 sm:p-7">
           <span className="lbl">{t("Кто поможет")}</span>
           <div className="flex gap-4 items-center mt-4"><span className="shrink-0 w-14 h-14 bg-pu border-2 border-ink grid place-items-center font-head font-extrabold text-xl">{offer.i}</span>
-            <div className="min-w-0"><h2 className="font-head font-extrabold text-2xl break-words">{offer.n}</h2><p className="text-sm mt-1 break-all">{offer.email}</p></div>
+            <div className="min-w-0"><h2 className="font-head font-extrabold text-2xl break-words"><MemberLink id={offer.ownerId}>{offer.n}</MemberLink></h2><p className="text-sm mt-1 break-all">{offer.email}</p><p className="text-sm mt-2" aria-label={rating ? t("Оценка: {rating} из 5", { rating }) : undefined}>★ {rating || t("Новый")}{rating && <span className="ml-2 text-ink/65">{t("Всего отзывов:")} {offer.ownerReviewCount}</span>}</p></div>
           </div>
           <p className="text-sm mt-4">{offer.f === "Онлайн" ? t("Помощь онлайн — можно присоединиться из любого города.") : t("Очная встреча: {city}.", { city: offer.city })}</p>
         </section>

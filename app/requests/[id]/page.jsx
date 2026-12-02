@@ -8,6 +8,7 @@ import { useLanguage } from "@/components/LanguageContext";
 import { useRequests } from "@/components/RequestsContext";
 import { RequestActions, RequestStatus, requestDate, WorkflowGate } from "@/components/RequestUI";
 import SupportPanel from "@/components/SupportPanel";
+import MemberLink from "@/components/MemberLink";
 import { ADMIN_EMAIL } from "@/lib/admin-auth.mjs";
 
 const STATUS_HINTS = {
@@ -70,8 +71,8 @@ export default function RequestDetailPage() {
           <section className="border-2 border-ink bg-card p-5 sm:p-6 shs" aria-labelledby="request-summary-title">
             <h2 id="request-summary-title" className="font-head font-extrabold text-2xl">{t("Детали занятия")}</h2>
             <dl className="grid sm:grid-cols-2 gap-5 mt-5 text-sm">
-              <div><dt className="lbl text-ink/60">{t("Заказчик")}</dt><dd className="font-semibold break-words mt-1">{request.customer.name}</dd><dd className="text-xs text-ink/60 break-all mt-1">{request.customer.email}</dd></div>
-              <div><dt className="lbl text-ink/60">{t("Исполнитель")}</dt><dd className="font-semibold break-words mt-1">{request.provider.name}</dd><dd className="text-xs text-ink/60 break-all mt-1">{request.provider.email}</dd></div>
+              <div><dt className="lbl text-ink/60">{t("Заказчик")}</dt><dd className="font-semibold break-words mt-1"><MemberLink person={request.customer} /></dd><dd className="text-xs text-ink/60 break-all mt-1">{request.customer.email}</dd></div>
+              <div><dt className="lbl text-ink/60">{t("Исполнитель")}</dt><dd className="font-semibold break-words mt-1"><MemberLink person={request.provider} /></dd><dd className="text-xs text-ink/60 break-all mt-1">{request.provider.email}</dd></div>
               <div><dt className="lbl text-ink/60">{t("Дата и время")}</dt><dd className="font-semibold mt-1"><time dateTime={request.scheduledAt}>{requestDate(request.scheduledAt, locale)}</time></dd></div>
               <div><dt className="lbl text-ink/60">{t("Длительность и стоимость")}</dt><dd className="font-mono font-bold text-xl mt-1">{request.minutes} {t("мин")}</dd></div>
             </dl>
@@ -89,7 +90,7 @@ export default function RequestDetailPage() {
                 const recipient = message.authorEmail === request.customer.email ? request.provider.email : request.customer.email;
                 const seen = message.readBy?.includes(recipient);
                 return <li key={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}><article className={`border-2 border-ink p-3 sm:p-4 max-w-[92%] sm:max-w-[85%] min-w-0 ${own ? "bg-lb text-k" : "bg-bg"}`}>
-                  <p className="text-xs font-bold break-words">{own ? t("Вы") : message.authorName}</p><p className="whitespace-pre-wrap break-words text-sm leading-relaxed mt-2">{message.text}</p><p className="text-xs opacity-65 mt-3"><time dateTime={message.createdAt}>{requestDate(message.createdAt, locale)}</time>{own && <span> · {t(seen ? "Прочитано" : "Отправлено")}</span>}</p>
+                  <p className="text-xs font-bold break-words"><MemberLink id={message.authorId}>{own ? t("Вы") : message.authorName}</MemberLink></p><p className="whitespace-pre-wrap break-words text-sm leading-relaxed mt-2">{message.text}</p><p className="text-xs opacity-65 mt-3"><time dateTime={message.createdAt}>{requestDate(message.createdAt, locale)}</time>{own && <span> · {t(seen ? "Прочитано" : "Отправлено")}</span>}</p>
                 </article></li>;
               })}</ol> : <div className="text-center py-7"><p className="font-head font-extrabold text-xl">{t("Начните разговор")}</p><p className="text-sm text-ink/65 mt-2">{t("Представьтесь и расскажите, какую помощь хотите получить.")}</p></div>}
             </div>
@@ -104,7 +105,7 @@ export default function RequestDetailPage() {
         </div>
         <aside className="border-2 border-ink bg-card p-5 sm:p-6 min-w-0" aria-labelledby="request-history-title"><h2 id="request-history-title" className="font-head font-extrabold text-2xl">{t("История заявки")}</h2><ol className="mt-5 space-y-5">{request.history.map((event, index) => {
           const author = [request.customer, request.provider].find((participant) => participant.email === event.by);
-          return <li key={`${event.createdAt}:${index}`} className="border-l-2 border-ink pl-4"><RequestStatus status={event.status} /><p className="text-sm font-semibold break-words mt-2">{event.by === ADMIN_EMAIL ? t("Администратор поддержки") : author?.name || event.by}</p>{event.reason && <p className="text-sm mt-2 whitespace-pre-wrap break-words">{event.reason}</p>}<time dateTime={event.createdAt} className="text-xs text-ink/60 mt-1 block">{requestDate(event.createdAt, locale)}</time></li>;
+          return <li key={`${event.createdAt}:${index}`} className="border-l-2 border-ink pl-4"><RequestStatus status={event.status} /><p className="text-sm font-semibold break-words mt-2"><MemberLink id={event.actorId || author?.id}>{event.by === ADMIN_EMAIL ? t("Администратор поддержки") : author?.name || event.by}</MemberLink></p>{event.reason && <p className="text-sm mt-2 whitespace-pre-wrap break-words">{event.reason}</p>}<time dateTime={event.createdAt} className="text-xs text-ink/60 mt-1 block">{requestDate(event.createdAt, locale)}</time></li>;
         })}</ol><Link href="/wallet" className="inline-block text-sm underline underline-offset-4 mt-7">{t("Открыть кошелёк ↗")}</Link>{isAdmin && <Link href="/admin" className="block underline mt-4 text-sm">{t("Открыть панель администратора")}</Link>}</aside>
       </div>
     </section>}

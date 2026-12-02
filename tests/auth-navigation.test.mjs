@@ -9,8 +9,17 @@ test("login preserves allowed destinations, including profile and offer creation
 });
 
 test("login rejects external destinations and malformed or unknown paths", () => {
-  for (const value of [null, undefined, {}, "https://example.com", "//example.com/profile", "/\\example.com", "/profile\n", "/profile/extra", "/admin/unknown", "/offers/", "/%2f%2fexample.com", "javascript:alert(1)"]) {
+  for (const value of [null, undefined, {}, "https://example.com", "//example.com/profile", "/\\example.com", "/profile\n", "/profile/extra/nested", "/admin/unknown", "/offers/", "/%2f%2fexample.com", "javascript:alert(1)"]) {
     assert.equal(safeAuthNext(value), "/", String(value));
+  }
+});
+
+test("member profiles and profile editing remain valid destinations after signing in", () => {
+  for (const value of ["/profile/edit", "/profile/alice-id", "/profile/11111111-1111-4111-8111-111111111111"]) {
+    assert.equal(safeAuthNext(value), value);
+  }
+  for (const value of ["/profile//attacker.example", "/profile/%2f%2fattacker.example", "/profile/edit/extra"]) {
+    assert.equal(safeAuthNext(value), "/");
   }
 });
 

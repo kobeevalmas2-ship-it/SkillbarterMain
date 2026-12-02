@@ -13,6 +13,7 @@ const PAGE_TITLES = {
   "/forgot-password": "Восстановление пароля — SkillBarter",
   "/reset-password": "Новый пароль — SkillBarter",
   "/profile": "Профиль — SkillBarter",
+  "/profile/edit": "Редактирование профиля — SkillBarter",
   "/wallet": "Кошелёк и история транзакций · SkillBarter",
   "/day": "Мой день — SkillBarter",
   "/availability": "Свободное время — SkillBarter",
@@ -52,7 +53,7 @@ export function LanguageProvider({ children, initialLanguage = "ru" }) {
 
   useEffect(() => {
     document.documentElement.lang = language;
-    const detailTitle = path?.startsWith("/support/") ? "Обращение в поддержку — SkillBarter" :
+    const detailTitle = path?.startsWith("/profile/") ? "Профиль участника — SkillBarter" : path?.startsWith("/support/") ? "Обращение в поддержку — SkillBarter" :
       path?.startsWith("/requests/") ? "Заявка и чат — SkillBarter" : path?.startsWith("/offers/") ? "Услуга · SkillBarter" : "SkillBarter";
     document.title = t(PAGE_TITLES[path] || detailTitle);
     const description = document.querySelector('meta[name="description"]');
