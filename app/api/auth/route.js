@@ -1,9 +1,10 @@
 import { ApiError, getSupabaseAdmin, getSupabaseAuth, isSupabaseConfigured } from "@/lib/server/supabase.mjs";
-import { accessToken, authError, clearSessionCookies, profileForUser, requireActor, setSessionCookies } from "@/lib/server/auth.mjs";
+import { accessToken, authError, clearSessionCookies, profileForUser, requireActor, sessionTokens, setSessionCookies } from "@/lib/server/auth.mjs";
 import { assertSameOrigin, jsonError, PRIVATE_HEADERS, readJson } from "@/lib/server/http.mjs";
 import { updateAccountProfile } from "@/lib/admin-auth.mjs";
 import { confirmationTokens, EMAIL_CONFIRMATION_ERROR } from "@/lib/auth-confirmation.mjs";
 import { emailConfirmationRedirect, passwordRecoveryRedirect } from "@/lib/server/site-url.mjs";
+import { requestPasswordReset, resetUserPassword } from "@/lib/server/password-recovery.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,21 +23,18 @@ export async function POST(request) {
     if (!["login", "register", "confirm", "forgot-password", "reset-password"].includes(action) || !values || typeof values !== "object" || Array.isArray(values)) throw new ApiError("Неизвестное действие.");
     const auth = getSupabaseAuth();
     if (action === "forgot-password") {
-      const email = String(values.email || "").trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new ApiError("Введите корректный адрес электронной почты.");
-      const { error } = await auth.auth.resetPasswordForEmail(email, { redirectTo: passwordRecoveryRedirect(request) });
-      if (error) throw authError(error);
-      return Response.json({ sent: true }, { headers: PRIVATE_HEADERS });
+      const result = await requestPasswordReset(auth, values.email, passwordRecoveryRedirect(request));
+      return Response.json(result, { headers: PRIVATE_HEADERS });
     }
     if (action === "reset-password") {
       const actor = await requireActor(request);
-      if (request.headers.get("x-skillbarter-actor") !== actor.id) throw new ApiError("Аккаунт изменился. Обновите страницу.", 409);
-      const password = values.password;
-      if (typeof password !== "string" || password.length < 6 || password.length > 1024) throw new ApiError("Пароль должен содержать не менее 6 символов.");
-      const { error } = await getSupabaseAdmin().auth.admin.updateUserById(actor.id, { password });
-      if (error) throw authError(error);
+      const result = await resetUserPassword(auth, {
+        actor, expectedActorId: request.headers.get("x-skillbarter-actor"), password: values.password,
+        // requireActor may have refreshed cookies, so read them afterwards.
+        session: await sessionTokens(), saveSession: setSessionCookies,
+      });
       await clearSessionCookies();
-      return Response.json({ updated: true }, { headers: PRIVATE_HEADERS });
+      return Response.json(result, { headers: PRIVATE_HEADERS });
     }
     if (action === "confirm") {
       const tokens = confirmationTokens(values);

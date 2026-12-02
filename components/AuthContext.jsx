@@ -51,6 +51,17 @@ export function AuthProvider({ children }) {
     return result.user;
   }
 
+  async function resetPassword(password) {
+    sequence.current += 1;
+    const result = await apiRequest("/api/auth", { method: "POST", body: { action: "reset-password", values: { password } },
+      headers: { "X-Skillbarter-Actor": user?.id || "" } });
+    sequence.current += 1;
+    setUser(null);
+    setError("");
+    setReady(true);
+    return result;
+  }
+
   async function logout() {
     try {
       await apiRequest("/api/auth", { method: "DELETE", headers: { "X-Skillbarter-Actor": user?.id || "" } });
@@ -67,7 +78,7 @@ export function AuthProvider({ children }) {
     register: (values) => authenticate("register", values), login: (values) => authenticate("login", values),
     confirmEmail: (values) => authenticate("confirm", values),
     requestPasswordReset: (email) => apiRequest("/api/auth", { method: "POST", body: { action: "forgot-password", values: { email } } }),
-    resetPassword: (password) => apiRequest("/api/auth", { method: "POST", body: { action: "reset-password", values: { password } }, headers: { "X-Skillbarter-Actor": user?.id || "" } }),
+    resetPassword,
     logout, updateProfile, isAdmin: user?.role === "admin" }}>{children}</AuthContext.Provider>;
 }
 
