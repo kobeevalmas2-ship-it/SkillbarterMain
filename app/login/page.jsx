@@ -91,6 +91,7 @@ export default function LoginPage() {
             {isRegister && <p id="password-help" className="text-xs font-normal text-ink/65">{t("Используйте не менее 6 символов. Лучше выбрать уникальный пароль.")}</p>}
             {fieldError("password")}
           </div>
+          {!isRegister && <Link href="/forgot-password" className="text-sm font-semibold underline underline-offset-2">{t("Забыли пароль?")}</Link>}
           {(error || authError) && <p role="alert" className="border-2 border-red-700 bg-red-50 text-red-800 p-3 text-sm">{t(error || authError)}</p>}
           {message && <p role="status" className="border-2 border-green-700 bg-green-50 text-green-900 p-3 text-sm">{t(message)}</p>}
           <button className="btn bg-y mt-1 disabled:opacity-50" type="submit" disabled={busy || !ready || !configured}>{t(busy || !ready ? "Подождите…" : isRegister ? "Зарегистрироваться" : "Войти")}</button>

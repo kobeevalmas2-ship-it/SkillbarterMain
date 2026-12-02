@@ -14,17 +14,20 @@ export default function AuthCallbackPage() {
   const router = useRouter();
   const operation = useRef(null);
   const [error, setError] = useState(false);
+  const [recovery, setRecovery] = useState(false);
   const [next, setNext] = useState("/day");
 
   useEffect(() => {
     if (!operation.current) {
       const hash = window.location.hash;
-      const destination = safeAuthNext(new URLSearchParams(window.location.search).get("next") || "/day");
+      const recovery = new URLSearchParams(window.location.search).get("type") === "recovery";
+      setRecovery(recovery);
+      const destination = recovery ? "/reset-password" : safeAuthNext(new URLSearchParams(window.location.search).get("next") || "/day");
       // Clear the credentials before parsing, fetching or displaying any result.
       window.history.replaceState(window.history.state, "", window.location.pathname);
       setNext(destination);
       operation.current = (async () => {
-        const tokens = parseEmailConfirmationHash(hash);
+        const tokens = parseEmailConfirmationHash(hash, { allowRecovery: recovery });
         const user = await confirmEmail(tokens);
         if (!user) throw new Error(EMAIL_CONFIRMATION_ERROR);
         return destination;
@@ -46,7 +49,7 @@ export default function AuthCallbackPage() {
       <h1 className="font-head font-extrabold text-3xl sm:text-4xl mt-4">{t(error ? "Не удалось открыть ссылку" : "Завершаем подтверждение")}</h1>
       {error ? <>
         <p role="alert" className="text-sm text-ink/75 mt-5">{t(EMAIL_CONFIRMATION_ERROR)}</p>
-        <Link href={`/login?next=${encodeURIComponent(next)}`} className="btn bg-y inline-block mt-7">{t("Перейти ко входу")}</Link>
+        <Link href={recovery ? "/forgot-password" : `/login?next=${encodeURIComponent(next)}`} className="btn bg-y inline-block mt-7">{t(recovery ? "Запросить новую ссылку" : "Перейти ко входу")}</Link>
       </> : <p role="status" className="text-sm text-ink/70 mt-5">{t("Проверяем ссылку и открываем ваш аккаунт…")}</p>}
     </div>
   </section>;

@@ -66,6 +66,8 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={{ user, ready, configured, error, refresh,
     register: (values) => authenticate("register", values), login: (values) => authenticate("login", values),
     confirmEmail: (values) => authenticate("confirm", values),
+    requestPasswordReset: (email) => apiRequest("/api/auth", { method: "POST", body: { action: "forgot-password", values: { email } } }),
+    resetPassword: (password) => apiRequest("/api/auth", { method: "POST", body: { action: "reset-password", values: { password } }, headers: { "X-Skillbarter-Actor": user?.id || "" } }),
     logout, updateProfile, isAdmin: user?.role === "admin" }}>{children}</AuthContext.Provider>;
 }
 

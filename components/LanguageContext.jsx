@@ -10,6 +10,8 @@ const PAGE_TITLES = {
   "/services": "Мои услуги — SkillBarter",
   "/favorites": "Избранное — SkillBarter",
   "/login": "Вход — SkillBarter",
+  "/forgot-password": "Восстановление пароля — SkillBarter",
+  "/reset-password": "Новый пароль — SkillBarter",
   "/profile": "Профиль — SkillBarter",
   "/wallet": "Кошелёк и история транзакций · SkillBarter",
   "/day": "Мой день — SkillBarter",

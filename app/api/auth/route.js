@@ -3,7 +3,7 @@ import { accessToken, authError, clearSessionCookies, profileForUser, requireAct
 import { assertSameOrigin, jsonError, PRIVATE_HEADERS, readJson } from "@/lib/server/http.mjs";
 import { updateAccountProfile } from "@/lib/admin-auth.mjs";
 import { confirmationTokens, EMAIL_CONFIRMATION_ERROR } from "@/lib/auth-confirmation.mjs";
-import { emailConfirmationRedirect } from "@/lib/server/site-url.mjs";
+import { emailConfirmationRedirect, passwordRecoveryRedirect } from "@/lib/server/site-url.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,8 +19,25 @@ export async function POST(request) {
   try {
     assertSameOrigin(request);
     const { action, values } = await readJson(request);
-    if (!["login", "register", "confirm"].includes(action) || !values || typeof values !== "object" || Array.isArray(values)) throw new ApiError("Неизвестное действие.");
+    if (!["login", "register", "confirm", "forgot-password", "reset-password"].includes(action) || !values || typeof values !== "object" || Array.isArray(values)) throw new ApiError("Неизвестное действие.");
     const auth = getSupabaseAuth();
+    if (action === "forgot-password") {
+      const email = String(values.email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new ApiError("Введите корректный адрес электронной почты.");
+      const { error } = await auth.auth.resetPasswordForEmail(email, { redirectTo: passwordRecoveryRedirect(request) });
+      if (error) throw authError(error);
+      return Response.json({ sent: true }, { headers: PRIVATE_HEADERS });
+    }
+    if (action === "reset-password") {
+      const actor = await requireActor(request);
+      if (request.headers.get("x-skillbarter-actor") !== actor.id) throw new ApiError("Аккаунт изменился. Обновите страницу.", 409);
+      const password = values.password;
+      if (typeof password !== "string" || password.length < 6 || password.length > 1024) throw new ApiError("Пароль должен содержать не менее 6 символов.");
+      const { error } = await getSupabaseAdmin().auth.admin.updateUserById(actor.id, { password });
+      if (error) throw authError(error);
+      await clearSessionCookies();
+      return Response.json({ updated: true }, { headers: PRIVATE_HEADERS });
+    }
     if (action === "confirm") {
       const tokens = confirmationTokens(values);
       let result;
